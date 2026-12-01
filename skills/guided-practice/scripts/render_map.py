@@ -90,6 +90,12 @@ def web_map(data, standalone):
     report = expand(layout, {**data, "goal_name": "" if goal is None else data["levels"][goal]["label"]})
     # Exports contain the completed report and native disclosures, including in script-free hosts.
     prefix = page.split('<article id="gp-report"', 1)[0]
+    # Compact only fixed style declarations. Learner text can contain significant spaces.
+    def compact_style(match):
+        css = re.sub(r"\s*([{},;])\s*", r"\1", match[1]).replace(": ", ":").replace(";}", "}")
+        return f"<style>{css}</style>"
+
+    prefix = re.sub(r"<style>(.*?)</style>", compact_style, prefix, flags=re.S)
     language = f'lang="{html.escape(data["lang"])}" dir="{data["dir"]}"'
     if standalone:
         prefix = prefix.replace('lang="und" dir="auto"', language, 1)
