@@ -3,10 +3,10 @@
 import argparse
 from itertools import groupby
 import json
-from math import isfinite
+from math import ceil, isfinite
 from pathlib import Path
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageFilter
 
 
 def read_json(path):
@@ -45,6 +45,14 @@ def compose(template_path, job_path, output):
     with Image.open(template_path.parent / paper["photo"]) as source:
         page = source.convert("RGB")
     xs, rows = paper["x_samples"], paper["baselines"]
+    blur = paper.get("ink_blur_px", 0)
+    opacity = paper.get("ink_opacity", 0.91)
+    if not isfinite(blur) or blur < 0:
+        raise ValueError("Expected a finite nonnegative ink_blur_px")
+    if not 0 < opacity <= 1:
+        raise ValueError("Expected ink_opacity in (0, 1]")
+    padding = ceil(3 * blur)
+    transmission = [255 - round(opacity * p) for p in range(256)]
     if (list(page.size) != paper["size_px"] or len(xs) < 2
             or not 0 <= xs[0] < xs[-1] < page.width
             or any(a >= b for a, b in zip(xs, xs[1:]))
@@ -73,20 +81,23 @@ def compose(template_path, job_path, output):
         if not isfinite(baseline) or not 0 <= baseline <= 1:
             raise ValueError(f"Invalid baseline on row {row}")
         offset = round(height * baseline)
-        # Group neighboring columns that need the same vertical shift.
-        def top(column):
-            return curve(start + column, xs, rows[row - 1]) - offset
+        tops = [curve(x, xs, rows[row - 1]) - offset for x in range(start, start + width)]
+        first_y, last_y = min(tops), max(tops)
+        if first_y < 0 or last_y + height > page.height:
+            raise ValueError(f"Line outside photo on row {row}")
 
-        for y, columns in groupby(range(width), key=top):
-            group = list(columns)
-            first, last = group[0], group[-1]
-            if y < 0 or y + height > page.height:
-                raise ValueError(f"Line outside photo on row {row}")
-            box = (start + first, y, start + last + 1, y + height)
-            mask = ink.crop((first, 0, last + 1, height))
-            # Local paper brightness also affects the tone at the inked pixels.
-            transmission = mask.point(lambda p: 255 - round(0.91 * p)).convert("RGB")
-            page.paste(ImageChops.multiply(page.crop(box), transmission), box)
+        # Bend the ink first so the camera softens the edges across column shifts.
+        mask = Image.new("L", (width + 2 * padding, height + last_y - first_y + 2 * padding))
+        left = 0
+        for y, columns in groupby(tops):
+            right = left + len(list(columns))
+            mask.paste(ink.crop((left, 0, right, height)), (left + padding, y - first_y + padding))
+            left = right
+        if blur:
+            mask = mask.filter(ImageFilter.GaussianBlur(blur))
+        box = (start - padding, first_y - padding, start + width + padding, last_y + height + padding)
+        ink_rgb = mask.point(transmission).convert("RGB")
+        page.paste(ImageChops.multiply(page.crop(box), ink_rgb), box)
     if output.suffix.lower() != ".png":
         raise ValueError("Expected a PNG output path")
     output.parent.mkdir(parents=True, exist_ok=True)
