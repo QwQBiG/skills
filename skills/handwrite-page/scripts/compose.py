@@ -27,6 +27,18 @@ def load_sheet(path):
         return source.convert("RGBA")
 
 
+def ink_darkness(image, path):
+    alpha = image.getchannel("A")
+    if alpha.getextrema()[0] == 255:
+        raise ValueError(f"Expected transparent ink: {path}")
+    # Effective darkness discards invisible RGB and retains antialiased edges.
+    return ImageChops.multiply(ImageChops.invert(image.convert("L")), alpha)
+
+
+def visible_ink(darkness):
+    return darkness.point(lambda p: 255 if p >= 12 else 0)
+
+
 def read_ink(path, crop, *, load_image=load_sheet):
     image = load_image(path)
     if crop is not None:
@@ -34,12 +46,8 @@ def read_ink(path, crop, *, load_image=load_sheet):
         if not (0 <= left < right <= image.width and 0 <= top < bottom <= image.height):
             raise ValueError(f"Crop outside image: {path}")
         image = image.crop(crop)
-    alpha = image.getchannel("A")
-    if alpha.getextrema()[0] == 255:
-        raise ValueError(f"Expected transparent ink: {path}")
-    # Effective darkness discards invisible RGB and retains antialiased edges.
-    darkness = ImageChops.multiply(ImageChops.invert(image.convert("L")), alpha)
-    bounds = darkness.point(lambda p: 255 if p >= 12 else 0).getbbox()
+    darkness = ink_darkness(image, path)
+    bounds = visible_ink(darkness).getbbox()
     if not bounds:
         raise ValueError(f"No visible ink: {path}")
     return darkness.crop(bounds)

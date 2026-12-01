@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 from runpy import run_path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -13,6 +15,40 @@ compose = run_path(str(ROOT / "skills/handwrite-page/scripts/compose.py"))["comp
 
 
 class InkOnPaperTest(unittest.TestCase):
+    def test_prepare_page_from_separate_and_ambiguous_rows(self):
+        with TemporaryDirectory() as temp:
+            folder = Path(temp)
+            sheet = Image.new("RGBA", (32, 16), (0, 0, 0, 0))
+            sheet.paste((0, 0, 0, 255), (2, 1, 12, 4))
+            sheet.paste((0, 0, 0, 255), (6, 9, 19, 12))
+            sheet.paste((255, 255, 255, 255), (2, 4, 3, 9))
+            sheet.save(folder / "ink.png")
+            sheet.crop((0, 8, 32, 16)).save(folder / "single.png")
+            script = ROOT / "skills/handwrite-page/scripts/prepare_page.py"
+            command = [sys.executable, "-B", str(script), "job.json", "--sheet", "ink.png", "2"]
+            result = subprocess.run(command + ["--sheet", "single.png", "1"], cwd=folder,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            job = folder / "job.json"
+            saved = job.read_bytes()
+            self.assertEqual(json.loads(saved)["lines"], [
+                {"row": 1, "file": "ink.png", "crop": [0, 0, 32, 6]},
+                {"row": 2, "file": "ink.png", "crop": [0, 6, 32, 16]},
+                {"row": 3, "file": "single.png", "crop": [0, 0, 32, 8]},
+            ])
+            rerun = subprocess.run(command, cwd=folder, capture_output=True, text=True)
+            self.assertNotEqual(rerun.returncode, 0)
+            self.assertEqual(job.read_bytes(), saved)
+
+            # A detached dot could be mistaken for another line.
+            sheet.putpixel((4, 6), (0, 0, 0, 255))
+            sheet.save(folder / "ink.png")
+            result = subprocess.run([*command[:3], "ambiguous.json", *command[4:]],
+                                    cwd=folder, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("3 ink bands for 2 lines", result.stderr)
+            self.assertFalse((folder / "ambiguous.json").exists())
+
     def test_reuse_sheet_for_crops_and_reload_on_next_page(self):
         with TemporaryDirectory() as temp:
             folder = Path(temp)
