@@ -3,6 +3,7 @@ from pathlib import Path
 from runpy import run_path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
@@ -12,6 +13,34 @@ compose = run_path(str(ROOT / "skills/handwrite-page/scripts/compose.py"))["comp
 
 
 class InkOnPaperTest(unittest.TestCase):
+    def test_reuse_sheet_for_crops_and_reload_on_next_page(self):
+        with TemporaryDirectory() as temp:
+            folder = Path(temp)
+            Image.new("RGB", (24, 20), "white").save(folder / "paper.png")
+            template = {"photo": "paper.png", "size_px": [24, 20], "ink_height_px": 2,
+                        "ink_opacity": 1, "x_samples": [2, 20], "baselines": [[7, 7], [14, 14]]}
+            job = {"lines": [
+                {"row": 1, "file": "sheet.png", "crop": [0, 0, 8, 4]},
+                {"row": 2, "file": "sheet.png", "crop": [0, 4, 8, 8]},
+            ]}
+            for name, data in [("paper.json", template), ("job.json", job)]:
+                (folder / name).write_text(json.dumps(data), encoding="utf-8")
+            sheet_path = folder / "sheet.png"
+            for shade in (0, 100):
+                sheet = Image.new("RGBA", (8, 8))
+                ink = (shade, shade, shade, 255)
+                sheet.paste(ink, (1, 1, 3, 3))
+                sheet.paste(ink, (4, 5, 7, 7))
+                sheet.save(sheet_path)
+                output = folder / f"page-{shade}.png"
+                with patch.object(Image, "open", wraps=Image.open) as opened:
+                    compose(folder / "paper.json", folder / "job.json", output)
+                self.assertEqual(sum(call.args[0] == sheet_path for call in opened.call_args_list), 1)
+                with Image.open(output) as page:
+                    self.assertEqual(page.getpixel((3, 5)), ink[:3])
+                    self.assertEqual(page.getpixel((4, 5)), (255, 255, 255))
+                    self.assertEqual(page.getpixel((4, 12)), ink[:3])
+
     def test_bent_stroke_on_two_tone_paper(self):
         with TemporaryDirectory() as temp:
             folder = Path(temp)

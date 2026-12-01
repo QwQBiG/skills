@@ -1,6 +1,7 @@
 """Place transparent handwriting on the measured baselines of a paper photo."""
 
 import argparse
+from functools import lru_cache
 from itertools import groupby
 import json
 from math import ceil, isfinite
@@ -21,9 +22,13 @@ def curve(x, xs, ys):
     return ys[-1]
 
 
-def read_ink(path, crop):
+def load_sheet(path):
     with Image.open(path) as source:
-        image = source.convert("RGBA")
+        return source.convert("RGBA")
+
+
+def read_ink(path, crop, *, load_image=load_sheet):
+    image = load_image(path)
     if crop is not None:
         left, top, right, bottom = crop
         if not (0 <= left < right <= image.width and 0 <= top < bottom <= image.height):
@@ -61,13 +66,15 @@ def compose(template_path, job_path, output):
     entries = read_json(job_path)["lines"]
     if not entries:
         raise ValueError("Expected at least one line")
+    # Consecutive crops usually share a sheet. Keep only the latest one for this page.
+    page_sheet = lru_cache(maxsize=1)(load_sheet)
     used = set()
     for entry in entries:
         row = entry["row"]
         if type(row) is not int or not 1 <= row <= len(rows) or row in used:
             raise ValueError(f"Invalid or repeated row: {row}")
         used.add(row)
-        ink = read_ink(job_path.parent / entry["file"], entry.get("crop"))
+        ink = read_ink(job_path.parent / entry["file"], entry.get("crop"), load_image=page_sheet)
         height = entry.get("height_px", paper["ink_height_px"])
         indent = entry.get("indent_px", 0)
         if type(height) is not int or height <= 0 or type(indent) is not int or indent < 0:
