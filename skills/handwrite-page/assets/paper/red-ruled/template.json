@@ -1,7 +1,7 @@
 {
   "photo": "photo.jpg",
   "size_px": [3072, 4096],
-  "ink_height_px": 99,
+  "ink_height_px": 90,
   "ink_blur_px": 2.0,
   "ink_opacity": 0.85,
   "x_samples": [338, 922, 1536, 2150, 2765],
