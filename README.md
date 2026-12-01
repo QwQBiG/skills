@@ -14,6 +14,11 @@
 | [handwrite-page](skills/handwrite-page/SKILL.md) | 参照手写样稿，把中文、英文和公式写到实拍信纸上。[查看素材与成图](examples/handwrite-page/README.md) |
 | [natural-writing](skills/natural-writing/SKILL.md) | 中文、英文写作、润色与审改，适用于 Codex |
 
+## 手写成图
+
+<a href="examples/handwrite-page/page-01.jpg"><img src="examples/handwrite-page/page-01.jpg" width="260" alt="第一页，深度学习笔记与性能评估开头"></a>
+<a href="examples/handwrite-page/page-02.jpg"><img src="examples/handwrite-page/page-02.jpg" width="260" alt="第二页，性能评估续文"></a>
+
 ## 安装
 
 ```bash
