@@ -17,6 +17,10 @@ Trace an affected entry point through the changed behavior. Check what a caller 
 
 For a new guard, fallback, or abstraction, identify which input, caller, or obligation needs it. Follow the value from its boundary before calling a safeguard redundant. Validation of external data can remain necessary even when all internal callers use the same type. If a prerequisite already guarantees the condition, explain who owns that guarantee and what extra behavior the new branch introduces.
 
+When a change crosses a module boundary, trace one decision from the call site to the code that makes it. What do the names lead you to expect, and which module actually sets the rule? Two importers can share a table yet handle duplicate keys differently. Could one switch from keeping the first value to replacing it without changing the other?
+
+If shared code starts importing one caller's types or checking its feature flag, trace the effect on another caller. For a feature that should work on its own, build both revisions with only that feature enabled. Compare the modules each build compiles and the APIs it exposes. Before suggesting a move, name the dependency it would remove or the rule a maintainer could then change in one place.
+
 For a test, ask which meaningful regression would make it fail. Also ask whether an equally correct implementation would make it fail. Look closely at tests that force unreachable states, duplicate an existing assertion, or fix a private interaction in place. An interaction can itself be the contract, as when a retry must not send a second notification. Request additional coverage when you can name the behavior at risk and what the existing tests miss.
 
 ## Read the finished material
