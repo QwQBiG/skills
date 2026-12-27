@@ -15,6 +15,8 @@ Start with the instructions that apply to the changed files. For an unstated con
 
 Trace an affected entry point through the changed behavior. Check what a caller receives on the paths the change claims to support, including failures that affect the outcome. Verify a suspected regression with a focused run or a concrete trace. If an adjacent issue predates the patch, raise it here only when the patch exposes it or depends on its resolution.
 
+When a change narrows a public contract, compare one affected caller on the released version and the proposed revision. Try the documented migration through the same operation. If the implementation that motivated the restriction was deferred, look for a reason to adopt the restriction on its own.
+
 For a new guard, fallback, or abstraction, identify which input, caller, or obligation needs it. Follow the value from its boundary before calling a safeguard redundant. Validation of external data can remain necessary even when all internal callers use the same type. If a prerequisite already guarantees the condition, explain who owns that guarantee and what extra behavior the new branch introduces.
 
 For a test, ask which meaningful regression would make it fail. Also ask whether an equally correct implementation would make it fail. Look closely at tests that force unreachable states, duplicate an existing assertion, or fix a private interaction in place. An interaction can itself be the contract, as when a retry must not send a second notification. Request additional coverage when you can name the behavior at risk and what the existing tests miss.
