@@ -1,0 +1,7 @@
+{
+  "templates": [
+    "red-ruled-cool/template.json",
+    "red-ruled-warm/template.json",
+    "red-ruled/template.json"
+  ]
+}

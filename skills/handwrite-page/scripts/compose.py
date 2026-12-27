@@ -14,6 +14,19 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
+def paper_for_page(path, number):
+    if type(number) is not int or number < 1:
+        raise ValueError("Expected a positive page number")
+    paper = read_json(path)
+    if "templates" in paper:
+        choices = paper["templates"]
+        if not isinstance(choices, list) or not choices:
+            raise ValueError("Expected a nonempty list of paper templates")
+        path = path.parent / choices[(number - 1) % len(choices)]
+        paper = read_json(path)
+    return paper, path.parent / paper["photo"]
+
+
 def curve(x, xs, ys):
     for i in range(1, len(xs)):
         if x <= xs[i]:
@@ -54,8 +67,9 @@ def read_ink(path, crop, *, load_image=load_sheet):
 
 
 def compose(template_path, job_path, output):
-    paper = read_json(template_path)
-    with Image.open(template_path.parent / paper["photo"]) as source:
+    job = read_json(job_path)
+    paper, photo = paper_for_page(template_path, job.get("page_number", 1))
+    with Image.open(photo) as source:
         page = source.convert("RGB")
     xs, rows = paper["x_samples"], paper["baselines"]
     blur = paper.get("ink_blur_px", 0)
@@ -71,7 +85,7 @@ def compose(template_path, job_path, output):
             or any(a >= b for a, b in zip(xs, xs[1:]))
             or any(len(row) != len(xs) for row in rows)):
         raise ValueError("Invalid paper coordinates or photo size")
-    entries = read_json(job_path)["lines"]
+    entries = job["lines"]
     if not entries:
         raise ValueError("Expected at least one line")
     # Consecutive crops usually share a sheet. Keep only the latest one for this page.

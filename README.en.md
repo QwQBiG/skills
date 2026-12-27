@@ -16,8 +16,8 @@ My collection of agent skills.
 
 ## Handwriting sample
 
-<a href="examples/handwrite-page/page-01.jpg"><img src="examples/handwrite-page/page-01.jpg" width="260" alt="Page one, deep learning notes and the start of the performance evaluation"></a>
-<a href="examples/handwrite-page/page-02.jpg"><img src="examples/handwrite-page/page-02.jpg" width="260" alt="Page two, continuation of the performance evaluation"></a>
+<a href="examples/handwrite-page/page-01.jpg"><img src="examples/handwrite-page/page-01.jpg" width="300" alt="Deep learning notes on cool-toned paper"></a>
+<a href="examples/handwrite-page/page-02.jpg"><img src="examples/handwrite-page/page-02.jpg" width="300" alt="System performance notes on warm-toned paper"></a>
 
 ## Installation
 

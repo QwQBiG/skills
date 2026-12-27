@@ -16,8 +16,8 @@
 
 ## 手写成图
 
-<a href="examples/handwrite-page/page-01.jpg"><img src="examples/handwrite-page/page-01.jpg" width="260" alt="第一页，深度学习笔记与性能评估开头"></a>
-<a href="examples/handwrite-page/page-02.jpg"><img src="examples/handwrite-page/page-02.jpg" width="260" alt="第二页，性能评估续文"></a>
+<a href="examples/handwrite-page/page-01.jpg"><img src="examples/handwrite-page/page-01.jpg" width="300" alt="冷色信纸上的深度学习笔记"></a>
+<a href="examples/handwrite-page/page-02.jpg"><img src="examples/handwrite-page/page-02.jpg" width="300" alt="暖色信纸上的系统性能评估笔记"></a>
 
 ## 安装
 

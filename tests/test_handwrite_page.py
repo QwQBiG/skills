@@ -15,6 +15,39 @@ compose = run_path(str(ROOT / "skills/handwrite-page/scripts/compose.py"))["comp
 
 
 class InkOnPaperTest(unittest.TestCase):
+    def test_size_body_and_rotate_paper_without_shrinking_formula(self):
+        with TemporaryDirectory() as temp:
+            folder = Path(temp)
+            for name, shade, height in [("one", 200, 6), ("two", 240, 8)]:
+                Image.new("RGB", (96, 80), (shade,) * 3).save(folder / f"{name}.png")
+                paper = {"photo": f"{name}.png", "size_px": [96, 80],
+                         "ink_height_px": 9, "body_height_px": height,
+                         "x_samples": [2, 93], "baselines": [[18, 18], [40, 40], [62, 62]]}
+                (folder / f"{name}.json").write_text(json.dumps(paper), encoding="utf-8")
+            rotation = folder / "rotation.json"
+            rotation.write_text('{"templates":["one.json","two.json"]}', encoding="utf-8")
+            ink = Image.new("RGBA", (82, 62))
+            for top in (3, 25, 47):
+                ink.paste("black", (1, top, 81, top + 10))
+            ink.paste("black", (30, 20, 36, 40))
+            ink.save(folder / "ink.png")
+            script = ROOT / "skills/handwrite-page/scripts/prepare_page.py"
+            for page, height, shade in [(2, 8, 240), (3, 6, 200)]:
+                job = folder / f"job-{page}.json"
+                output = folder / f"result-{page}.png"
+                subprocess.run([sys.executable, "-B", str(script), str(job), "--sheet", "ink.png", "3",
+                                "--template", str(rotation), "--page-number", str(page),
+                                "--paragraph", "1"], cwd=folder, check=True, capture_output=True)
+                lines = json.loads(job.read_text(encoding="utf-8"))["lines"]
+                self.assertEqual([line["height_px"] for line in lines], [height, 2 * height, height])
+                self.assertLess(lines[1]["baseline"], lines[0]["baseline"])
+                self.assertEqual(lines[0]["indent_px"], round(1.25 * height))
+                compose(rotation, job, output)
+                with Image.open(output) as rendered:
+                    self.assertEqual(rendered.getpixel((0, 0)), (shade,) * 3)
+                    for row in (18, 40, 62):
+                        self.assertLess(rendered.getpixel((18, row - 2))[0], 100)
+
     def test_prepare_page_from_separate_and_ambiguous_rows(self):
         with TemporaryDirectory() as temp:
             folder = Path(temp)

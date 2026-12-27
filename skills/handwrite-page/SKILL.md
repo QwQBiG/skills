@@ -9,23 +9,24 @@ description: 参照整行手写样稿，把中文、计算机术语、代码或�
 
 ## 先看已有墨稿
 
-只调深浅、清晰度或换成相同版心和行距的信纸，直接用原墨稿和 `page.json` 合成到新文件，检查改动处。字号、版心或缩进改变时，按实际字宽重新断行，能容下的词组接着写。改正文只重写受影响的行组，并检查后续分页。已核对的墨稿可直接复用。
+只调浓淡或清晰度，复用墨稿和页配置，直接合成新文件。换纸、改字号或缩进时按新宽度重新排版，保留完整词组。改正文只重写受影响的行组，复核后续分页。
 
 ## 新写正文
 
-1. 以任务中的正文文件为底稿，聊天中给出的正文先保存一次。保留分段、指定换行、大小写、缩进和符号。仅在用户要求时补写答案。按模板坐标排版，红线纸共 14 条实线，普通汉字高约为行距四成，段首同字号。英文词组、公式与句末标点尽量完整，段末自然留白。
-2. 从[笔迹索引](references/handwriting.md)选一至两张相关样稿，用连续两三行作视觉参考。各批沿用同组近景，提示词只给本批逐行原文和一条针对性笔迹提示。调用内置生图输出透明墨迹，行间留出贯穿整幅的空白。样稿上的文字仅供观察。
+1. 保存一份原文，保留分段、指定换行与分页、大小写、缩进和符号。仅按要求补写答案。红线纸每页 14 行，字高约为行距四成。按可写宽度尽量写满，将中文术语和括号译名、公式、数值与单位成组换行。句末标点随前文，段末若只剩一两字，连前一词一起移下。
+2. 按[笔迹索引](references/handwriting.md)选一至两张三行近景，各批复用。提示词只给本批逐行原文和一条笔迹提示。用内置生图生成透明墨迹，行间留出贯穿整幅的空白。样稿文字仅供观察。
 3. 对照底稿逐行看清新墨迹，重点核对箭头、代码运算符和上下标，错漏只重做相应行组。实数集需要区分双线体时手写第二竖，用户惯写普通 R 时参照 MAR 的单竖与斜腿。
 
 ## 合成
 
-Python 需有 Pillow。已有页配置直接执行最后一行。新墨稿用 `--sheet 文件 原文行数` 生成配置草稿，多张按顺序重复该参数。将示例中的 Skill 目录换为本文件实际位置。
+Python 需有 Pillow。将示例中的 Skill 目录换为本文件实际位置。单页默认用原底图，多页将 `$paper` 末尾的 `red-ruled/template.json` 换为 `rotation.json`，按页码轮换冷色、暖色、原底图。每页单独运行，替换文件名、页码和行数。`--paragraph` 只填段首行号，续页接上段时省略。已有配置只跑合成命令。
 
 ```powershell
 $skill = ".agents/skills/handwrite-page"
 $job = "output/demo"
-python "$skill/scripts/prepare_page.py" "$job/page.json" --sheet "$job/ink.png" 7
-python "$skill/scripts/compose.py" "$skill/assets/paper/red-ruled/template.json" "$job/page.json" "$job/page-01.png"
+$paper = "$skill/assets/paper/red-ruled/template.json"
+python "$skill/scripts/prepare_page.py" "$job/page-01.json" --sheet "$job/ink-01.png" 7 --template "$paper" --page-number 1 --paragraph 1
+python "$skill/scripts/compose.py" "$paper" "$job/page-01.json" "$job/page-01.png"
 ```
 
-核对草稿行序，补段首缩进与公式高度，遇到相连的行或分离的符号，按[排版细节](references/layout.md)手定裁切。合成后看整页行尾与落线，按原始像素核对公式和墨迹边缘。交付成图并标明仍无法确认的字符。更换素材也见排版细节。
+检查退出码。行宽超限时调整断句，粘连、孤立符号或更换素材见[排版细节](references/layout.md)。检查整页行尾与落线，按原始像素核对公式和墨迹边缘，交付时标明存疑字符。
