@@ -14,11 +14,6 @@ My collection of agent skills.
 | [handwrite-page](skills/handwrite-page/SKILL.md) | Render Chinese text, English terms, and equations as handwriting on a photographed sheet of paper. [Samples and results](examples/handwrite-page/README.md) |
 | [natural-writing](skills/natural-writing/SKILL.md) | Chinese and English writing, editing, and review for Codex |
 
-## Handwriting sample
-
-<a href="examples/handwrite-page/page-01.jpg"><img src="examples/handwrite-page/page-01.jpg" width="300" alt="Deep learning notes on cool-toned paper"></a>
-<a href="examples/handwrite-page/page-02.jpg"><img src="examples/handwrite-page/page-02.jpg" width="300" alt="System performance notes on warm-toned paper"></a>
-
 ## Installation
 
 ```bash
