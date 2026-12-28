@@ -10,6 +10,31 @@ from statistics import median
 from compose import ink_darkness, load_sheet, paper_for_page, visible_ink
 
 
+def detached_limits(mask, bands):
+    """Return boundaries to skip for small marks close to just one aligned row."""
+    joins = set()
+    tallest = max(end - start for start, end in bands)
+    for i, (top, bottom) in enumerate(bands):
+        height = bottom - top
+        if 3 * height > tallest:
+            continue
+        left, _, right, _ = mask.crop((0, top, mask.width, bottom)).getbbox()
+        if right - left > 3 * height:
+            continue
+
+        # A descender in another column can make the wrong row look closer.
+        above = mask.crop((left, top - height, right, top)).getbbox()
+        below = mask.crop((left, bottom, right, bottom + height)).getbbox()
+        if bool(above) == bool(below):
+            continue
+        neighbour = i - 1 if above else i + 1
+        gap = height - above[3] if above else below[1]
+        start, end = bands[neighbour]
+        if 2 * gap <= height and 3 * height <= end - start:
+            joins.add(max(i, neighbour))
+    return joins
+
+
 def line_crops(mask, path, expected):
     if expected < 1:
         raise ValueError("Expected a positive line count")
@@ -21,11 +46,14 @@ def line_crops(mask, path, expected):
         if active:
             start = next(group)[0]
             bands.append((start, start + 1 + sum(1 for _ in group)))
-    if len(bands) != expected:
+    joins = detached_limits(mask, bands) if len(bands) > expected else set()
+    if len(bands) - len(joins) != expected:
         raise ValueError(f"{path}: found {len(bands)} ink bands for {expected} lines. "
                          "Set crops manually in the page manifest.")
     cuts = [0]
-    cuts.extend((end + start) // 2 for (_, end), (start, _) in zip(bands, bands[1:]))
+    for i in range(1, len(bands)):
+        if i not in joins:
+            cuts.append((bands[i - 1][1] + bands[i][0]) // 2)
     cuts.append(mask.height)
     return [[0, top, mask.width, bottom] for top, bottom in zip(cuts, cuts[1:])]
 

@@ -82,6 +82,32 @@ class InkOnPaperTest(unittest.TestCase):
             self.assertIn("3 ink bands for 2 lines", result.stderr)
             self.assertFalse((folder / "ambiguous.json").exists())
 
+    def test_limits_follow_aligned_ink_only_when_unambiguous(self):
+        script = ROOT / "skills/handwrite-page/scripts/prepare_page.py"
+        with TemporaryDirectory() as temp:
+            folder = Path(temp)
+            sheet = Image.new("RGBA", (80, 62))
+            # The first row descends near the upper limit, but in other columns.
+            sheet.paste("black", (2, 2, 27, 20))
+            sheet.paste("black", (42, 22, 47, 28))
+            sheet.paste("black", (15, 30, 70, 50))
+            sheet.paste("black", (38, 52, 52, 58))
+            sheet.save(folder / "ink.png")
+            cmd = [sys.executable, "-B", str(script), "job.json", "--sheet", "ink.png", "2"]
+            subprocess.run(cmd, cwd=folder, capture_output=True, check=True)
+            lines = json.loads((folder / "job.json").read_text(encoding="utf-8"))["lines"]
+            self.assertEqual([line["crop"] for line in lines],
+                             [[0, 0, 80, 21], [0, 21, 80, 62]])
+
+            # With ink close on both sides, do not guess where the limit belongs.
+            sheet.paste("black", (27, 2, 55, 20))
+            sheet.save(folder / "ink.png")
+            cmd[3] = "unclear.json"
+            result = subprocess.run(cmd, cwd=folder, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("4 ink bands for 2 lines", result.stderr)
+            self.assertFalse((folder / "unclear.json").exists())
+
     def test_reuse_sheet_for_crops_and_reload_on_next_page(self):
         with TemporaryDirectory() as temp:
             folder = Path(temp)
